@@ -141,6 +141,9 @@
         "insecureTransport": {
           "type": "boolean"
         },
+        "requirePostQuantumTLS": {
+          "type": "boolean"
+        },
         "heartbeatInterval": {
           "type": "string"
         },

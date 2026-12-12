@@ -66,6 +66,10 @@ spec:
             - name: SB_INSECURE_TRANSPORT
               value: "true"
             {{- end }}
+            {{- if .Values.cp.requirePostQuantumTLS }}
+            - name: SB_REQUIRE_PQ_TLS
+              value: "true"
+            {{- end }}
             {{- with .Values.cp.tlsServerName }}
             - name: SB_CP_TLS_SERVER_NAME
               value: {{ . | quote }}

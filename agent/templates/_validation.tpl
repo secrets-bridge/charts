@@ -64,6 +64,10 @@ the agent binary tries to boot.
 {{- end -}}
 {{- end -}}
 
+{{- if and .Values.cp.requirePostQuantumTLS .Values.cp.insecureTransport -}}
+{{- fail "secrets-bridge-agent: cp.requirePostQuantumTLS and cp.insecureTransport contradict each other: strict post-quantum TLS needs an https:// control plane." -}}
+{{- end -}}
+
 {{- if and (hasPrefix "http://" .Values.cp.endpoint) (not .Values.cp.insecureTransport) -}}
 {{- fail (printf "secrets-bridge-agent: cp.endpoint=%q is plain HTTP. The chart REFUSES to render unless cp.insecureTransport=true — and that flag should only be flipped for local dev." .Values.cp.endpoint) -}}
 {{- end -}}

@@ -113,6 +113,7 @@ To move an existing install: create a new enrollment token, run `secrets-bridge-
 | Read-only identity, no durable state | Secret mounted read-only at `/etc/secrets-bridge/agent`; no PVC, no writable volume, `readOnlyRootFilesystem: true` |
 | No cluster-API RBAC | The chart renders no Role, ClusterRole or binding. The agent never reads or writes Kubernetes Secrets through the API |
 | Plain HTTP refused | `cp.endpoint=http://...` fails template-time unless `cp.insecureTransport=true` |
+| Strict post-quantum TLS needs HTTPS | `cp.requirePostQuantumTLS=true` with `cp.insecureTransport=true` fails template-time |
 | Required values | `clusterName`, `cp.endpoint`, `identity.existingSecret` and `podSecurityContext.fsGroup` fail template-time when missing |
 | Removed values refused | The PVC and enrollment keys listed above fail the render by name |
 
@@ -194,6 +195,7 @@ Set `allowCIDRs` for a production install. NetworkPolicy can't match on `cp.endp
 | `cp.endpoint` | ✓ | HTTPS URL of the CP |
 | `cp.insecureTransport` | | `true` allows plain HTTP, for local dev only |
 | `cp.caExistingSecret` | | Pin TLS to a private CA |
+| `cp.requirePostQuantumTLS` | `false` | `SB_REQUIRE_PQ_TLS`. Only TLS 1.3 with the X25519MLKEM768 post-quantum key exchange to the control plane. Off, the agent prefers it and still accepts a classical key exchange. Turn on only when every hop to the control plane supports it |
 | `identity.existingSecret` | ✓ | Secret with `agent_id`, `agent_secret`, `private_key`, mounted read-only at `/etc/secrets-bridge/agent` |
 | `identity.keys.*` | | Secret key names when they differ from the defaults |
 | `podSecurityContext.fsGroup` | ✓ (default `65532`) | Lets the non-root agent read the root-owned Secret files |
