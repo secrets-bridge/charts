@@ -183,6 +183,7 @@ Each one fails `helm install` with a message that names the value, and each has 
 | `image.allowMutableTag` | `false` | dev only |
 | `replicaCount` | `2` | replicas do not coordinate; the control plane leases each task to one |
 | `insecureTransport` | `false` | `SB_INSECURE_TRANSPORT`. Allows `http://` to the control plane and to every Argo CD. Dev only |
+| `requirePostQuantumTLS` | `false` | `SB_REQUIRE_PQ_TLS`. Only TLS 1.3 with the X25519MLKEM768 post-quantum key exchange to the control plane (not to Argo CD). Off, the Gateway prefers it and still accepts a classical key exchange. Refused with `insecureTransport` |
 | `logLevel` | `info` | `SB_LOG_LEVEL` |
 | `shutdownGrace` | empty (15s) | `SB_GATEWAY_SHUTDOWN_GRACE`; keep `terminationGracePeriodSeconds` (30) above it |
 | `localPort` | `8091` | loopback port for health and metrics |

@@ -622,6 +622,11 @@ ingress:
   enabled: true
   className: nginx
   host: secrets-bridge.example.com
+  # Post-quantum TLS (agents and Gateways prefer X25519MLKEM768): the
+  # TLS-terminating load balancer must offer it. On the AWS Load
+  # Balancer Controller, use a post-quantum ELB security policy:
+  #   alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+  # The policy applies to every Ingress in the same ALB group.
   annotations: {}
   # Path prefixes routed to the api. Adjust if your reverse proxy
   # rewrites paths, or add back "/healthz" for an ingress-level probe.

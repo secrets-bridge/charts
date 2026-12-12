@@ -656,6 +656,20 @@ jobs:
             --set clusterName=ci --set cp.endpoint=http://insecure.example.com --set image.tag=0.1.0 \
             --set identity.existingSecret=sb-agent
 
+      # skills#125: strict post-quantum TLS needs https://.
+      - name: agent requirePostQuantumTLS with insecureTransport must be rejected
+        run: |
+          .github/scripts/expect-render.sh reject 'cp.requirePostQuantumTLS and cp.insecureTransport contradict each other' agent/ \
+            $AGENT --set image.tag=0.1.0 --set cp.endpoint=http://insecure.example.com --set cp.insecureTransport=true \
+            --set cp.requirePostQuantumTLS=true
+
+      - name: agent requirePostQuantumTLS renders SB_REQUIRE_PQ_TLS
+        run: |
+          out=$(helm template t agent/ $AGENT --set image.tag=0.1.0 --set cp.requirePostQuantumTLS=true)
+          echo "$out" | grep -A1 'name: SB_REQUIRE_PQ_TLS' | grep -q 'value: "true"'
+          out=$(helm template t agent/ $AGENT --set image.tag=0.1.0)
+          ! echo "$out" | grep -q 'SB_REQUIRE_PQ_TLS'
+
       # CHT-N-01: the agent has no env value, so pinning always applies
       # unless the dev-only image.allowMutableTag escape hatch is set.
       - name: agent default (:dev) image must be rejected
@@ -784,6 +798,19 @@ jobs:
             $GATEWAY --set cp.endpoint=http://cp.example.com
           .github/scripts/expect-render.sh accept gateway/ \
             $GATEWAY --set cp.endpoint=http://cp.example.com --set insecureTransport=true
+
+      # skills#125: strict post-quantum TLS needs https://.
+      - name: gateway requirePostQuantumTLS with insecureTransport must be rejected
+        run: |
+          .github/scripts/expect-render.sh reject 'requirePostQuantumTLS and insecureTransport contradict each other' gateway/ \
+            $GATEWAY --set cp.endpoint=http://cp.example.com --set insecureTransport=true --set requirePostQuantumTLS=true
+
+      - name: gateway requirePostQuantumTLS renders SB_REQUIRE_PQ_TLS
+        run: |
+          out=$(helm template t gateway/ $GATEWAY --set requirePostQuantumTLS=true)
+          echo "$out" | grep -A1 'name: SB_REQUIRE_PQ_TLS' | grep -q 'value: "true"'
+          out=$(helm template t gateway/ $GATEWAY)
+          ! echo "$out" | grep -q 'SB_REQUIRE_PQ_TLS'
 
       - name: gateway cp.endpoint with userinfo must be rejected
         run: |

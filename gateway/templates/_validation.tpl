@@ -81,6 +81,9 @@ guard has a case in the safety-rails CI job.
 
 {{- define "secrets-bridge-gateway.validate" -}}
 {{- $insecure := eq (toString .Values.insecureTransport) "true" -}}
+{{- if and $insecure (eq (toString .Values.requirePostQuantumTLS) "true") -}}
+{{- fail "secrets-bridge-gateway: requirePostQuantumTLS and insecureTransport contradict each other: strict post-quantum TLS needs an https:// control plane." -}}
+{{- end -}}
 
 {{- /* Image pin guard, identical to the agent chart. */ -}}
 {{- $digest := toString (default "" .Values.image.digest) -}}

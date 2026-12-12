@@ -61,6 +61,9 @@
     "insecureTransport": {
       "type": "boolean"
     },
+    "requirePostQuantumTLS": {
+      "type": "boolean"
+    },
     "logLevel": {
       "type": "string",
       "enum": [

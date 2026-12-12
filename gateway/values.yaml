@@ -47,6 +47,13 @@ replicaCount: 2
 # network in clear.
 insecureTransport: false
 
+# SB_REQUIRE_PQ_TLS. Strict post-quantum TLS to the control plane (not to
+# Argo CD): only TLS 1.3 with the X25519MLKEM768 hybrid key exchange. Off
+# by default, when the Gateway prefers X25519MLKEM768 and still accepts a
+# classical key exchange. Turn it on only when every hop to the control
+# plane supports it. The render refuses it together with insecureTransport.
+requirePostQuantumTLS: false
+
 # SB_LOG_LEVEL: debug, info, warn or error.
 logLevel: info
 
