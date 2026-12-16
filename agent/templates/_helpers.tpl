@@ -114,7 +114,9 @@ true
 Effective automountServiceAccountToken (CHT-N-06), used for both the
 ServiceAccount and the pod spec. An explicit true/false in
 serviceAccount.automountServiceAccountToken wins; unset (null, the
-default) means "only when Vault Kubernetes auth needs the token".
+default) means "only when something needs the token": Vault Kubernetes
+auth, or the kubernetes provider, which authenticates in-cluster from
+the same projected token.
 AWS IRSA / EKS Pod Identity don't need it: their webhooks project
 their own token. Emits "true" or "false".
 */}}
@@ -123,6 +125,8 @@ their own token. Emits "true" or "false".
 {{- if has $explicit (list "true" "false") -}}
 {{- $explicit -}}
 {{- else if include "secrets-bridge-agent.vaultKubernetesAuth" . -}}
+true
+{{- else if .Values.providers.kubernetes.enabled -}}
 true
 {{- else -}}
 false

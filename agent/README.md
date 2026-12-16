@@ -168,6 +168,109 @@ providers:
     region: us-east-1
 ```
 
+### GCP Secret Manager (Workload Identity preferred)
+
+```yaml
+serviceAccount:
+  annotations:
+    iam.gke.io/gcp-service-account: secrets-bridge-agent@my-project.iam.gserviceaccount.com
+
+providers:
+  gcpSecretManager:
+    enabled: true
+    project: my-project
+    labelFilter:
+      environment: production
+```
+
+Credentials come from Application Default Credentials, so on GKE the
+whole credential story is the `iam.gke.io/gcp-service-account`
+annotation above. There is no credential value in this chart.
+
+`project` is required. The agent pins it rather than taking it from a
+job, so a job can never choose which project it reads from.
+
+`labelFilter` is the gcp-sm counterpart of `awsSecretsManager.tagFilter`
+and does the same job: every label listed has to be present, with the
+same value, for a secret to survive discovery. Pair it with an IAM
+condition on the same label, so the IAM condition gates the value fetch
+and this filter gates enumeration.
+
+Leave `endpoint` empty unless you have a Private Service Connect
+endpoint. Application Default Credentials mint a cloud-platform-scoped
+token and the transport attaches it to every call whatever the host, so
+point it only at a host you own. A job cannot set it.
+
+`annotations: true` folds Secret annotations into discovery labels. Note
+what that does to `labelFilter`: the connector matches the filter
+against the same map, so an annotation can satisfy a label-scoped
+boundary. Leave it off when `labelFilter` is your tenant boundary.
+
+### Azure Key Vault (workload identity preferred)
+
+```yaml
+providers:
+  azureKeyVault:
+    enabled: true
+    vaultURL: https://example-vault.vault.azure.net/
+    tagFilter:
+      environment: production
+```
+
+Credentials come from workload identity, a managed identity, or the
+`AZURE_*` variables the SDK already reads. There is no credential value
+in this chart, and no `tokenFilePath`: on AKS the workload-identity
+webhook sets `AZURE_FEDERATED_TOKEN_FILE` and the path has changed
+before, so the chart does not add a second way to set it.
+
+`vaultURL` is required and has to be `https`. One client is pinned to
+one vault, so this URL is the scope boundary rather than just an
+address, which is also why a job can never set it: a payload that could
+would move the agent to another tenant's vault outright.
+
+`tagFilter` works like `awsSecretsManager.tagFilter`. `includeManaged`
+brings certificate-backed secrets into discovery, and `allowBinary` lets
+a write base64-wrap a non-UTF-8 value instead of refusing it; both are
+off, and both are refused in a job payload.
+
+### Kubernetes Secrets
+
+```yaml
+providers:
+  kubernetes:
+    enabled: true
+    namespaceAllowlist:
+      - team-alpha
+      - team-beta
+```
+
+Reads and writes Secrets in this cluster through the pod's own
+ServiceAccount. There is no address and no credential: the connector
+authenticates in-cluster only and refuses any config key that could name
+another API server. The chart mounts the ServiceAccount token for you,
+because leaving `serviceAccount.automountServiceAccountToken` unset now
+detects this provider as well as Vault Kubernetes auth.
+
+Set `namespace`, `namespaceAllowlist`, or both. The chart requires one
+of them. The binary would otherwise fall back to the agent's own
+namespace, read from the ServiceAccount mount, which makes the
+enumeration boundary invisible in values and leaves `rbac.create` with
+nowhere to put a Role.
+
+`providers.kubernetes.rbac.create` (default `true`) creates a Role and
+RoleBinding in each of those namespaces granting the agent's
+ServiceAccount `get`, `list`, `create` and `patch` on `secrets`. They
+are namespaced Roles, never a ClusterRole, so the agent cannot reach a
+Secret in a namespace the allowlist does not name whatever a job asks
+for.
+
+`get` on `secrets` returns the values. That is what this provider is
+for, and the agent is the only component the architecture lets touch
+values, but it is a real grant: keep the allowlist as small as the work
+needs. Set `rbac.create: false` to manage the Role yourself, which is
+the right choice when a platform team owns RBAC or when the target
+namespaces do not exist yet at install time.
+
 ## NetworkPolicy
 
 Default **on** (`networkPolicy.enabled=true`, CHT-06). Renders:
@@ -202,11 +305,18 @@ Set `allowCIDRs` for a production install. NetworkPolicy can't match on `cp.endp
 | `providers.vault.tokenSecret.name` / `.key` | | Vault token auth from an existing Secret |
 | `providers.vault.enabled` | | Wire Vault env |
 | `providers.awsSecretsManager.enabled` | | Wire AWS env (IRSA-preferred) |
+| `providers.gcpSecretManager.enabled` | | Wire GCP env (Workload Identity preferred) |
+| `providers.gcpSecretManager.project` | ✓ when enabled | The project the agent is pinned to |
+| `providers.kubernetes.enabled` | | Wire Kubernetes Secret env (in-cluster, no credential) |
+| `providers.kubernetes.namespace` / `.namespaceAllowlist` | ✓ when enabled (one of) | The enumeration boundary, and where `rbac.create` puts a Role |
+| `providers.kubernetes.rbac.create` | | (default true) Role + RoleBinding per target namespace, granting `get`, `list`, `create`, `patch` on `secrets` |
+| `providers.azureKeyVault.enabled` | | Wire Azure env (workload identity preferred) |
+| `providers.azureKeyVault.vaultURL` | ✓ when enabled | The vault the agent is pinned to. `https` only; this is the scope boundary |
 | `reloader.enabled` | | (default true) restart the pod when the identity Secret changes |
 | `networkPolicy.enabled` | | (default true) egress-only NetworkPolicy |
 | `image.digest` / `image.tag` | ✓ (one of) | Bare `sha256:<64 hex>` digest (overrides `image.tag`), or a full `X.Y.Z` / `vX.Y.Z` / `sha-<hex>` tag |
 | `image.allowMutableTag` | | `true` renders a moving tag (default `:dev`, `main`, ...). Local dev only |
-| `serviceAccount.automountServiceAccountToken` | | `null` (default) = on only for Vault Kubernetes auth; `true`/`false` override |
+| `serviceAccount.automountServiceAccountToken` | | `null` (default) = on only when something needs the token (Vault Kubernetes auth, or the kubernetes provider); `true`/`false` override |
 
 ## License
 

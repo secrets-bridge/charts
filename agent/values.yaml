@@ -79,7 +79,8 @@ serviceAccount:
   # token stays off. IRSA / EKS Pod Identity don't need it (their
   # webhooks project their own token). Applied to the pod spec as well,
   # so it holds with serviceAccount.create=false. Set true/false to
-  # override; false with Vault Kubernetes auth fails the render.
+  # override; false with Vault Kubernetes auth, or with the kubernetes
+  # provider, fails the render. Both read that token.
   automountServiceAccountToken: null
 
 resources:
@@ -273,6 +274,139 @@ providers:
     #   tagFilter:
     #     Environment: production
     tagFilter: {}
+
+  gcpSecretManager:
+    enabled: false
+    # SB_GCP_PROJECT — required when enabled. The agent pins the project
+    # rather than taking it per call from a job, so a job can never
+    # choose the tenant.
+    project: ""
+    # SB_GCP_LOCATION — set for a regional instance. The connector
+    # derives the regional endpoint from it.
+    location: ""
+    # SB_GCP_ENDPOINT — override the API endpoint. Leave empty unless
+    # you have a Private Service Connect endpoint. Application Default
+    # Credentials mint a cloud-platform-scoped token that the transport
+    # attaches whatever the host, so point this only at a host you own.
+    endpoint: ""
+    # SB_GCP_REPLICATION — "automatic" (default) or "user-managed".
+    # Applies to secrets the agent creates.
+    replication: ""
+    # SB_GCP_REPLICA_LOCATIONS — required with replication:
+    # user-managed. List of locations.
+    replicaLocations: []
+    # SB_GCP_LABEL_ALLOWLIST — only these label keys cross into
+    # discovery output. Empty means every label is exposed.
+    labelAllowlist: []
+    # SB_GCP_ANNOTATIONS — fold Secret annotations into discovery
+    # labels as well. Off by default; see the note in the README about
+    # what this does to a label-scoped boundary.
+    annotations: false
+    # SB_GCP_LABEL_FILTER — the gcp-sm counterpart of
+    # awsSecretsManager.tagFilter. Every label listed here MUST be
+    # present on a secret, with the same value, for it to survive
+    # ListMetadata filtering. Use to lock an agent instance to a tenant
+    # or environment, and pair it with an IAM condition on the same
+    # label for defence in depth.
+    # Rendered as JSON into SB_GCP_LABEL_FILTER. Empty = no filter.
+    # Example:
+    #   labelFilter:
+    #     environment: production
+    labelFilter: {}
+    # Credentials come from Application Default Credentials. On GKE,
+    # wire Workload Identity through serviceAccount.annotations
+    # (iam.gke.io/gcp-service-account). There is no credential value in
+    # this chart, by design.
+
+  azureKeyVault:
+    enabled: false
+    # SB_AZURE_VAULT_URL — required when enabled. One client is pinned to
+    # one vault, so this URL IS the scope boundary, not just an address.
+    # A job can never set it.
+    vaultURL: ""
+    # SB_AZURE_AUTH_METHOD — "workload-identity" (default),
+    # "managed-identity", "environment" or "default".
+    authMethod: ""
+    # SB_AZURE_CLIENT_ID — overrides AZURE_CLIENT_ID for workload
+    # identity, or selects a user-assigned managed identity. On AKS the
+    # workload-identity webhook usually sets it for you.
+    clientID: ""
+    # SB_AZURE_TENANT_ID — overrides AZURE_TENANT_ID.
+    tenantID: ""
+    # SB_AZURE_LABEL_ALLOWLIST — only these tag keys cross into
+    # discovery output. Empty exposes every tag.
+    labelAllowlist: []
+    # SB_AZURE_INCLUDE_MANAGED — include certificate-backed secrets in
+    # discovery. Off by default: Key Vault manages those, not an
+    # operator.
+    includeManaged: false
+    # SB_AZURE_ALLOW_BINARY — let a write base64-wrap a non-UTF-8 value
+    # instead of refusing it. Off by default, because every other reader
+    # of the vault then sees base64 text rather than the bytes.
+    allowBinary: false
+    # SB_AZURE_TAG_FILTER — the azure-kv counterpart of
+    # awsSecretsManager.tagFilter. Every tag listed MUST be present on a
+    # secret, with the same value, for it to survive discovery.
+    # Rendered as JSON. Empty = no filter.
+    # Example:
+    #   tagFilter:
+    #     environment: production
+    tagFilter: {}
+    # Credentials come from workload identity (the AKS webhook), a
+    # managed identity, or the AZURE_* env vars the SDK already reads.
+    # There is no credential value in this chart, by design, and no
+    # tokenFilePath: the webhook sets AZURE_FEDERATED_TOKEN_FILE and the
+    # path has changed before.
+
+  kubernetes:
+    enabled: false
+    # Reads and writes Kubernetes Secrets in this cluster, through the
+    # pod's own ServiceAccount. There is no address and no credential:
+    # the connector authenticates in-cluster only and refuses any config
+    # key that could name another API server.
+    #
+    # Set namespace, namespaceAllowlist, or both. One is required: an
+    # empty namespace would list Secrets across the whole cluster, and
+    # the connector refuses to start that way.
+    #
+    # SB_KUBERNETES_NAMESPACE — the namespace for refs that carry no
+    # scope of their own. Defaults to the agent's own namespace, read
+    # from the ServiceAccount mount.
+    namespace: ""
+    # SB_KUBERNETES_NAMESPACE_ALLOWLIST — the namespaces any call may
+    # reach. This is the enumeration boundary, and it is also what
+    # rbac.create uses to decide where to put a Role.
+    namespaceAllowlist: []
+    # SB_KUBERNETES_VALUE_KEY — the data key a single-value secret is
+    # read from and written to. Empty means the binary default.
+    valueKey: ""
+    # SB_KUBERNETES_FIELD_MANAGER — recorded on writes, so
+    # `kubectl get secret -o yaml` shows which component last set a
+    # field. Empty means the binary default.
+    fieldManager: ""
+    # SB_KUBERNETES_ANNOTATION_ALLOWLIST — annotation keys allowed to
+    # cross into discovery labels. Empty promotes no annotation at all.
+    annotationAllowlist: []
+    # SB_KUBERNETES_TIMEOUT_SECONDS — per-request timeout. Empty means
+    # the binary default.
+    timeoutSeconds: ""
+    rbac:
+      # Create a Role and RoleBinding in each namespace the agent may
+      # reach (namespaceAllowlist, plus namespace when it is set),
+      # granting the agent's ServiceAccount get, list, create and patch
+      # on secrets there.
+      #
+      # This grants read access to Secret VALUES in those namespaces.
+      # That is what the provider is for, and the agent is the only
+      # component the architecture allows to touch values, but it is a
+      # real grant: keep the allowlist as small as the work needs.
+      #
+      # Set to false to manage the Role yourself, which is the right
+      # choice if your platform team owns RBAC or if the target
+      # namespaces are created after this release.
+      create: true
+      # Added to the generated Role and RoleBinding.
+      annotations: {}
 
 # ── Reloader ─────────────────────────────────────────────────────────
 
