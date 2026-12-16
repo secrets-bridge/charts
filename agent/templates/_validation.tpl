@@ -64,6 +64,38 @@ the agent binary tries to boot.
 {{- end -}}
 {{- end -}}
 
+{{- /*
+  gcp-sm pins its project the way aws-sm pins its region: the project is
+  part of where the agent connects, so it is never taken from a job.
+*/ -}}
+{{- if .Values.providers.gcpSecretManager.enabled -}}
+{{- if not .Values.providers.gcpSecretManager.project -}}
+{{- fail "secrets-bridge-agent: providers.gcpSecretManager.project is required when the provider is enabled. Set it to the project that holds the secrets; the agent pins it rather than taking it from a job." -}}
+{{- end -}}
+{{- if and (eq .Values.providers.gcpSecretManager.replication "user-managed") (not .Values.providers.gcpSecretManager.replicaLocations) -}}
+{{- fail "secrets-bridge-agent: providers.gcpSecretManager.replication=user-managed requires at least one entry in replicaLocations." -}}
+{{- end -}}
+{{- end -}}
+
+{{- if .Values.providers.kubernetes.enabled -}}
+{{- /*
+  The binary would fall back to the agent's own namespace, read from the
+  ServiceAccount mount. The chart asks for it in values instead, because
+  an enumeration boundary that comes from a mount path is invisible here
+  and because rbac.create has no way to guess where to put a Role.
+*/ -}}
+{{- if and (not .Values.providers.kubernetes.namespace) (not .Values.providers.kubernetes.namespaceAllowlist) -}}
+{{- fail "secrets-bridge-agent: providers.kubernetes needs namespace or namespaceAllowlist. One of them is the enumeration boundary, and it is also where rbac.create puts a Role; without either, the agent would fall back to its own namespace with no Role bound to it." -}}
+{{- end -}}
+{{- /*
+  In-cluster auth reads the projected ServiceAccount token, the same
+  reason Vault Kubernetes auth needs it (CHT-N-06).
+*/ -}}
+{{- if eq (include "secrets-bridge-agent.automountServiceAccountToken" .) "false" -}}
+{{- fail "secrets-bridge-agent: providers.kubernetes.enabled=true but serviceAccount.automountServiceAccountToken=false. The provider authenticates in-cluster from /var/run/secrets/kubernetes.io/serviceaccount/token; leave automountServiceAccountToken unset, which detects this provider and mounts the token, or set it to true." -}}
+{{- end -}}
+{{- end -}}
+
 {{- if and .Values.cp.requirePostQuantumTLS .Values.cp.insecureTransport -}}
 {{- fail "secrets-bridge-agent: cp.requirePostQuantumTLS and cp.insecureTransport contradict each other: strict post-quantum TLS needs an https:// control plane." -}}
 {{- end -}}

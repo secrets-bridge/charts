@@ -1,0 +1,55 @@
+{{- include "secrets-bridge-agent.validate" . -}}
+{{- $k8s := .Values.providers.kubernetes -}}
+{{- if and $k8s.enabled (default (dict) $k8s.rbac).create -}}
+{{- /*
+  One Role + RoleBinding per namespace the kubernetes provider may
+  reach. Namespaced on purpose: there is no ClusterRole here, so the
+  agent cannot read a Secret in a namespace the allowlist does not name,
+  whatever a job asks for.
+
+  `get` is what reads a Secret's values, which is exactly what this
+  provider is for and why the Gateway is forbidden the same verb. Keep
+  the allowlist as small as the work needs.
+*/ -}}
+{{- $targets := list -}}
+{{- with $k8s.namespace }}{{- $targets = append $targets . -}}{{- end -}}
+{{- range $ns := default (list) $k8s.namespaceAllowlist }}{{- $targets = append $targets $ns -}}{{- end -}}
+{{- range $ns := uniq $targets }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "secrets-bridge-agent.fullname" $ }}
+  namespace: {{ $ns | quote }}
+  labels:
+    {{- include "secrets-bridge-agent.labels" $ | nindent 4 }}
+  {{- with (default (dict) $k8s.rbac).annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "secrets-bridge-agent.fullname" $ }}
+  namespace: {{ $ns | quote }}
+  labels:
+    {{- include "secrets-bridge-agent.labels" $ | nindent 4 }}
+  {{- with (default (dict) $k8s.rbac).annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "secrets-bridge-agent.fullname" $ }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "secrets-bridge-agent.serviceAccountName" $ }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- end -}}

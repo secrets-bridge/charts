@@ -139,6 +139,66 @@ spec:
               value: {{ . | toJson | quote }}
             {{- end }}
             {{- end }}
+            {{- if .Values.providers.gcpSecretManager.enabled }}
+            {{- with .Values.providers.gcpSecretManager.project }}
+            - name: SB_GCP_PROJECT
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.gcpSecretManager.location }}
+            - name: SB_GCP_LOCATION
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.gcpSecretManager.endpoint }}
+            - name: SB_GCP_ENDPOINT
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.gcpSecretManager.replication }}
+            - name: SB_GCP_REPLICATION
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.gcpSecretManager.replicaLocations }}
+            - name: SB_GCP_REPLICA_LOCATIONS
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- with .Values.providers.gcpSecretManager.labelAllowlist }}
+            - name: SB_GCP_LABEL_ALLOWLIST
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- if .Values.providers.gcpSecretManager.annotations }}
+            - name: SB_GCP_ANNOTATIONS
+              value: "true"
+            {{- end }}
+            {{- with .Values.providers.gcpSecretManager.labelFilter }}
+            - name: SB_GCP_LABEL_FILTER
+              value: {{ . | toJson | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.providers.kubernetes.enabled }}
+            {{- with .Values.providers.kubernetes.namespace }}
+            - name: SB_KUBERNETES_NAMESPACE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.kubernetes.namespaceAllowlist }}
+            - name: SB_KUBERNETES_NAMESPACE_ALLOWLIST
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- with .Values.providers.kubernetes.valueKey }}
+            - name: SB_KUBERNETES_VALUE_KEY
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.kubernetes.fieldManager }}
+            - name: SB_KUBERNETES_FIELD_MANAGER
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.kubernetes.annotationAllowlist }}
+            - name: SB_KUBERNETES_ANNOTATION_ALLOWLIST
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- with .Values.providers.kubernetes.timeoutSeconds }}
+            - name: SB_KUBERNETES_TIMEOUT_SECONDS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
           volumeMounts:
             # Read-only directory mount (no subPath), so a rotated Secret
             # reaches the files; the agent reads them once at start.
