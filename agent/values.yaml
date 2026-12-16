@@ -318,6 +318,46 @@ providers:
     # (iam.gke.io/gcp-service-account). There is no credential value in
     # this chart, by design.
 
+  azureKeyVault:
+    enabled: false
+    # SB_AZURE_VAULT_URL — required when enabled. One client is pinned to
+    # one vault, so this URL IS the scope boundary, not just an address.
+    # A job can never set it.
+    vaultURL: ""
+    # SB_AZURE_AUTH_METHOD — "workload-identity" (default),
+    # "managed-identity", "environment" or "default".
+    authMethod: ""
+    # SB_AZURE_CLIENT_ID — overrides AZURE_CLIENT_ID for workload
+    # identity, or selects a user-assigned managed identity. On AKS the
+    # workload-identity webhook usually sets it for you.
+    clientID: ""
+    # SB_AZURE_TENANT_ID — overrides AZURE_TENANT_ID.
+    tenantID: ""
+    # SB_AZURE_LABEL_ALLOWLIST — only these tag keys cross into
+    # discovery output. Empty exposes every tag.
+    labelAllowlist: []
+    # SB_AZURE_INCLUDE_MANAGED — include certificate-backed secrets in
+    # discovery. Off by default: Key Vault manages those, not an
+    # operator.
+    includeManaged: false
+    # SB_AZURE_ALLOW_BINARY — let a write base64-wrap a non-UTF-8 value
+    # instead of refusing it. Off by default, because every other reader
+    # of the vault then sees base64 text rather than the bytes.
+    allowBinary: false
+    # SB_AZURE_TAG_FILTER — the azure-kv counterpart of
+    # awsSecretsManager.tagFilter. Every tag listed MUST be present on a
+    # secret, with the same value, for it to survive discovery.
+    # Rendered as JSON. Empty = no filter.
+    # Example:
+    #   tagFilter:
+    #     environment: production
+    tagFilter: {}
+    # Credentials come from workload identity (the AKS webhook), a
+    # managed identity, or the AZURE_* env vars the SDK already reads.
+    # There is no credential value in this chart, by design, and no
+    # tokenFilePath: the webhook sets AZURE_FEDERATED_TOKEN_FILE and the
+    # path has changed before.
+
   kubernetes:
     enabled: false
     # Reads and writes Kubernetes Secrets in this cluster, through the

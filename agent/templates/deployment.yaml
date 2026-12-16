@@ -173,6 +173,40 @@ spec:
               value: {{ . | toJson | quote }}
             {{- end }}
             {{- end }}
+            {{- if .Values.providers.azureKeyVault.enabled }}
+            {{- with .Values.providers.azureKeyVault.vaultURL }}
+            - name: SB_AZURE_VAULT_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.azureKeyVault.authMethod }}
+            - name: SB_AZURE_AUTH_METHOD
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.azureKeyVault.clientID }}
+            - name: SB_AZURE_CLIENT_ID
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.azureKeyVault.tenantID }}
+            - name: SB_AZURE_TENANT_ID
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.azureKeyVault.labelAllowlist }}
+            - name: SB_AZURE_LABEL_ALLOWLIST
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- if .Values.providers.azureKeyVault.includeManaged }}
+            - name: SB_AZURE_INCLUDE_MANAGED
+              value: "true"
+            {{- end }}
+            {{- if .Values.providers.azureKeyVault.allowBinary }}
+            - name: SB_AZURE_ALLOW_BINARY
+              value: "true"
+            {{- end }}
+            {{- with .Values.providers.azureKeyVault.tagFilter }}
+            - name: SB_AZURE_TAG_FILTER
+              value: {{ . | toJson | quote }}
+            {{- end }}
+            {{- end }}
             {{- if .Values.providers.kubernetes.enabled }}
             {{- with .Values.providers.kubernetes.namespace }}
             - name: SB_KUBERNETES_NAMESPACE

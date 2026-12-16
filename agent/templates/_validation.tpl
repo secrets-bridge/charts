@@ -77,6 +77,21 @@ the agent binary tries to boot.
 {{- end -}}
 {{- end -}}
 
+{{- /*
+  One azure-kv client is pinned to one vault, so vaultURL is the scope
+  boundary rather than just an address. The connector refuses anything
+  that is not https, which is checked here too so the render fails
+  before the pod does.
+*/ -}}
+{{- if .Values.providers.azureKeyVault.enabled -}}
+{{- if not .Values.providers.azureKeyVault.vaultURL -}}
+{{- fail "secrets-bridge-agent: providers.azureKeyVault.vaultURL is required when the provider is enabled, for example \"https://example-vault.vault.azure.net/\". One client is pinned to one vault, so this URL is the scope boundary; a job can never set it." -}}
+{{- end -}}
+{{- if not (hasPrefix "https://" .Values.providers.azureKeyVault.vaultURL) -}}
+{{- fail (printf "secrets-bridge-agent: providers.azureKeyVault.vaultURL=%q is not an https:// URL. Key Vault is https only and the connector refuses anything else." .Values.providers.azureKeyVault.vaultURL) -}}
+{{- end -}}
+{{- end -}}
+
 {{- if .Values.providers.kubernetes.enabled -}}
 {{- /*
   The binary would fall back to the agent's own namespace, read from the

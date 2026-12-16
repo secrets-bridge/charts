@@ -350,6 +350,52 @@
             }
           },
           "additionalProperties": false
+        },
+        "azureKeyVault": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "vaultURL": {
+              "type": "string"
+            },
+            "authMethod": {
+              "type": "string",
+              "enum": [
+                "",
+                "workload-identity",
+                "managed-identity",
+                "environment",
+                "default"
+              ]
+            },
+            "clientID": {
+              "type": "string"
+            },
+            "tenantID": {
+              "type": "string"
+            },
+            "labelAllowlist": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "includeManaged": {
+              "type": "boolean"
+            },
+            "allowBinary": {
+              "type": "boolean"
+            },
+            "tagFilter": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

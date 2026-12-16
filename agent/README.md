@@ -206,6 +206,33 @@ what that does to `labelFilter`: the connector matches the filter
 against the same map, so an annotation can satisfy a label-scoped
 boundary. Leave it off when `labelFilter` is your tenant boundary.
 
+### Azure Key Vault (workload identity preferred)
+
+```yaml
+providers:
+  azureKeyVault:
+    enabled: true
+    vaultURL: https://example-vault.vault.azure.net/
+    tagFilter:
+      environment: production
+```
+
+Credentials come from workload identity, a managed identity, or the
+`AZURE_*` variables the SDK already reads. There is no credential value
+in this chart, and no `tokenFilePath`: on AKS the workload-identity
+webhook sets `AZURE_FEDERATED_TOKEN_FILE` and the path has changed
+before, so the chart does not add a second way to set it.
+
+`vaultURL` is required and has to be `https`. One client is pinned to
+one vault, so this URL is the scope boundary rather than just an
+address, which is also why a job can never set it: a payload that could
+would move the agent to another tenant's vault outright.
+
+`tagFilter` works like `awsSecretsManager.tagFilter`. `includeManaged`
+brings certificate-backed secrets into discovery, and `allowBinary` lets
+a write base64-wrap a non-UTF-8 value instead of refusing it; both are
+off, and both are refused in a job payload.
+
 ### Kubernetes Secrets
 
 ```yaml
@@ -283,6 +310,8 @@ Set `allowCIDRs` for a production install. NetworkPolicy can't match on `cp.endp
 | `providers.kubernetes.enabled` | | Wire Kubernetes Secret env (in-cluster, no credential) |
 | `providers.kubernetes.namespace` / `.namespaceAllowlist` | ✓ when enabled (one of) | The enumeration boundary, and where `rbac.create` puts a Role |
 | `providers.kubernetes.rbac.create` | | (default true) Role + RoleBinding per target namespace, granting `get`, `list`, `create`, `patch` on `secrets` |
+| `providers.azureKeyVault.enabled` | | Wire Azure env (workload identity preferred) |
+| `providers.azureKeyVault.vaultURL` | ✓ when enabled | The vault the agent is pinned to. `https` only; this is the scope boundary |
 | `reloader.enabled` | | (default true) restart the pod when the identity Secret changes |
 | `networkPolicy.enabled` | | (default true) egress-only NetworkPolicy |
 | `image.digest` / `image.tag` | ✓ (one of) | Bare `sha256:<64 hex>` digest (overrides `image.tag`), or a full `X.Y.Z` / `vX.Y.Z` / `sha-<hex>` tag |
