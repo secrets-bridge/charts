@@ -65,6 +65,28 @@ the agent binary tries to boot.
 {{- end -}}
 
 {{- /*
+  aws-ps needs both a region and a path prefix. The prefix is the
+  enumeration boundary: without one a list reaches every parameter in
+  the account, and "/" is refused for the same reason the connector
+  refuses it.
+*/ -}}
+{{- if .Values.providers.awsParameterStore.enabled -}}
+{{- if not .Values.providers.awsParameterStore.region -}}
+{{- fail "secrets-bridge-agent: providers.awsParameterStore.region is required when the provider is enabled." -}}
+{{- end -}}
+{{- $prefix := .Values.providers.awsParameterStore.pathPrefix -}}
+{{- if not $prefix -}}
+{{- fail "secrets-bridge-agent: providers.awsParameterStore.pathPrefix is required when the provider is enabled, for example \"/team-alpha/uat\". It is the enumeration boundary; without one a list would reach every parameter in the account." -}}
+{{- end -}}
+{{- if eq (trimSuffix "/" $prefix) "" -}}
+{{- fail (printf "secrets-bridge-agent: providers.awsParameterStore.pathPrefix=%q is the account root, which is what the prefix exists to prevent. Name a path below it." $prefix) -}}
+{{- end -}}
+{{- if contains ".." $prefix -}}
+{{- fail (printf "secrets-bridge-agent: providers.awsParameterStore.pathPrefix=%q must not contain \"..\"." $prefix) -}}
+{{- end -}}
+{{- end -}}
+
+{{- /*
   gcp-sm pins its project the way aws-sm pins its region: the project is
   part of where the agent connects, so it is never taken from a job.
 */ -}}
