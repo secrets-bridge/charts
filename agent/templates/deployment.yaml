@@ -139,6 +139,55 @@ spec:
               value: {{ . | toJson | quote }}
             {{- end }}
             {{- end }}
+            {{- if .Values.providers.awsParameterStore.enabled }}
+            {{- with .Values.providers.awsParameterStore.region }}
+            - name: SB_AWS_PS_REGION
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.awsParameterStore.pathPrefix }}
+            - name: SB_AWS_PS_PATH_PREFIX
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.awsParameterStore.roleArn }}
+            - name: SB_AWS_PS_ROLE_ARN
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.awsParameterStore.endpoint }}
+            - name: SB_AWS_PS_ENDPOINT
+              value: {{ . | quote }}
+            {{- end }}
+            {{- $v := toString .Values.providers.awsParameterStore.recursive }}
+            {{- if and (ne $v "") (ne $v "<no value>") }}
+            - name: SB_AWS_PS_RECURSIVE
+              value: {{ $v | quote }}
+            {{- end }}
+            {{- $v := toString .Values.providers.awsParameterStore.tags }}
+            {{- if and (ne $v "") (ne $v "<no value>") }}
+            - name: SB_AWS_PS_TAGS
+              value: {{ $v | quote }}
+            {{- end }}
+            {{- with .Values.providers.awsParameterStore.tagFilter }}
+            - name: SB_AWS_PS_TAG_FILTER
+              value: {{ . | toJson | quote }}
+            {{- end }}
+            {{- with .Values.providers.awsParameterStore.labelAllowlist }}
+            - name: SB_AWS_PS_LABEL_ALLOWLIST
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- with .Values.providers.awsParameterStore.tier }}
+            - name: SB_AWS_PS_TIER
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.providers.awsParameterStore.kmsKeyID }}
+            - name: SB_AWS_PS_KMS_KEY_ID
+              value: {{ . | quote }}
+            {{- end }}
+            {{- $v := toString .Values.providers.awsParameterStore.allowPlaintext }}
+            {{- if and (ne $v "") (ne $v "<no value>") }}
+            - name: SB_AWS_PS_ALLOW_PLAINTEXT
+              value: {{ $v | quote }}
+            {{- end }}
+            {{- end }}
             {{- if .Values.providers.gcpSecretManager.enabled }}
             {{- with .Values.providers.gcpSecretManager.project }}
             - name: SB_GCP_PROJECT

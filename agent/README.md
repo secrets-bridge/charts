@@ -168,6 +168,53 @@ providers:
     region: us-east-1
 ```
 
+### AWS Parameter Store (IRSA-preferred)
+
+```yaml
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/secrets-bridge-agent
+
+providers:
+  awsParameterStore:
+    enabled: true
+    region: us-east-1
+    pathPrefix: /team-alpha/uat
+```
+
+Credentials come from the same SDK chain as `awsSecretsManager`, so IRSA
+through the ServiceAccount annotation covers it. Both providers can be
+enabled at once.
+
+They have separate settings rather than sharing, because `endpoint` is
+per service: a VPC endpoint for Systems Manager is not the one for
+Secrets Manager, and folding them together would send one service's
+traffic to the other's endpoint.
+
+`pathPrefix` is required and is the enumeration boundary, not a
+convenience. Parameter Store names form a path hierarchy, IAM policies
+are written against it, and the connector refuses any ref that resolves
+outside it. The render fails on `/`, which is the whole account, and on
+a prefix containing `..`.
+
+`tags` is off by default. Parameter Store has no batch tag API, so
+reading them costs one `ListTagsForResource` call per parameter against
+a service that throttles. Setting `tagFilter` turns it on regardless,
+because the filter cannot be applied without them.
+
+**Leave `allowPlaintext` off.** Only `SecureString` is encrypted;
+`String` and `StringList` sit in the API, in CloudTrail and in every
+console view as plaintext, and AWS will not change a parameter's type on
+overwrite. With it off, the agent refuses to write into an existing
+plaintext parameter and tells you to recreate it as `SecureString`.
+Turning it on means accepting that the value stays readable to anyone
+with `ssm:GetParameter`.
+
+`recursive`, `tags` and `allowPlaintext` take `true`, `false` or empty.
+Empty means the binary's own default, and for `recursive` that default
+is `true`, so setting it to `false` is the only way to list one level
+only.
+
 ### GCP Secret Manager (Workload Identity preferred)
 
 ```yaml
@@ -305,6 +352,10 @@ Set `allowCIDRs` for a production install. NetworkPolicy can't match on `cp.endp
 | `providers.vault.tokenSecret.name` / `.key` | | Vault token auth from an existing Secret |
 | `providers.vault.enabled` | | Wire Vault env |
 | `providers.awsSecretsManager.enabled` | | Wire AWS env (IRSA-preferred) |
+| `providers.awsParameterStore.enabled` | | Wire AWS Parameter Store env (IRSA-preferred) |
+| `providers.awsParameterStore.region` | ✓ when enabled | AWS region |
+| `providers.awsParameterStore.pathPrefix` | ✓ when enabled | The enumeration boundary. `/` and `..` are refused |
+| `providers.awsParameterStore.allowPlaintext` | | Leave off. `true` permits a write that leaves the value readable to anyone with `ssm:GetParameter` |
 | `providers.gcpSecretManager.enabled` | | Wire GCP env (Workload Identity preferred) |
 | `providers.gcpSecretManager.project` | ✓ when enabled | The project the agent is pinned to |
 | `providers.kubernetes.enabled` | | Wire Kubernetes Secret env (in-cluster, no credential) |

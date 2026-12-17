@@ -275,6 +275,67 @@ providers:
     #     Environment: production
     tagFilter: {}
 
+  awsParameterStore:
+    enabled: false
+    # SB_AWS_PS_REGION — required when enabled.
+    region: ""
+    # SB_AWS_PS_PATH_PREFIX — required when enabled, for example
+    # "/team-alpha/uat". This is the enumeration boundary, not a
+    # convenience: Parameter Store names form a path hierarchy, IAM
+    # policies are written against it, and the connector refuses any ref
+    # that resolves outside it. Without one a list would enumerate every
+    # parameter in the account. "/" is refused for that reason.
+    pathPrefix: ""
+    # SB_AWS_PS_ROLE_ARN — optional. IRSA via
+    # serviceAccount.annotations avoids this entirely.
+    roleArn: ""
+    # SB_AWS_PS_ENDPOINT — optional endpoint override. Note this is the
+    # Systems Manager endpoint, which is NOT the Secrets Manager one;
+    # that is why aws-ps has its own settings rather than sharing
+    # awsSecretsManager's.
+    endpoint: ""
+    # SB_AWS_PS_RECURSIVE — list parameters below the prefix at any
+    # depth. Empty means the binary default, which is true.
+    recursive: ""
+    # SB_AWS_PS_TAGS — read each parameter's tags during discovery.
+    # Off by default because Parameter Store has no batch tag API, so it
+    # costs one ListTagsForResource call per parameter against a service
+    # that throttles. Setting tagFilter turns it on regardless, because
+    # the filter cannot be applied without them.
+    tags: ""
+    # SB_AWS_PS_TAG_FILTER — the aws-ps counterpart of
+    # awsSecretsManager.tagFilter. Every tag listed MUST be present on a
+    # parameter, with the same value, for it to survive discovery.
+    # Rendered as JSON. Empty = no filter.
+    # Example:
+    #   tagFilter:
+    #     environment: production
+    tagFilter: {}
+    # SB_AWS_PS_LABEL_ALLOWLIST — only these tag keys cross into
+    # discovery output. Empty exposes every tag.
+    labelAllowlist: []
+    # SB_AWS_PS_TIER — "Standard" (default), "Advanced" or
+    # "Intelligent-Tiering", for parameters the agent creates.
+    tier: ""
+    # SB_AWS_PS_KMS_KEY_ID — the KMS key that encrypts SecureString
+    # writes. Empty uses the account's alias/aws/ssm key.
+    kmsKeyID: ""
+    # SB_AWS_PS_ALLOW_PLAINTEXT — permit overwriting a String or
+    # StringList parameter.
+    #
+    # Leave this off. Only SecureString is encrypted; String and
+    # StringList sit in the API, in CloudTrail and in every console view
+    # as plaintext, and AWS will not change a parameter's type on
+    # overwrite. With this off the agent refuses such a write and tells
+    # you to recreate the parameter as SecureString. Turning it on means
+    # accepting that the value stays readable to anyone with
+    # ssm:GetParameter.
+    allowPlaintext: ""
+    # Credentials come from the standard AWS SDK chain, the same as
+    # awsSecretsManager: IRSA through serviceAccount.annotations, an
+    # instance role, or AWS_* env. There is no credential value in this
+    # chart, by design.
+
   gcpSecretManager:
     enabled: false
     # SB_GCP_PROJECT — required when enabled. The agent pins the project
