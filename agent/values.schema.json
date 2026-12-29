@@ -225,6 +225,12 @@
                 }
               },
               "additionalProperties": false
+            },
+            "listPageSize": {
+              "type": [
+                "string",
+                "integer"
+              ]
             }
           },
           "additionalProperties": false

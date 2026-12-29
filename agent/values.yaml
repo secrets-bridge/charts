@@ -250,6 +250,21 @@ providers:
     tokenSecret:
       name: ""
       key: token
+    # SB_VAULT_LIST_PAGE_SIZE — set this ONLY for a Vault-compatible
+    # server that paginates a KV v2 LIST.
+    #
+    # Real Vault returns every key in one call, so leave this empty for
+    # it: a directory holding exactly this many keys would otherwise
+    # become an error. Some compatible implementations do page, and a
+    # client that does not follow their cursor gets a short list with no
+    # error, so discovery would report a partial catalog as complete.
+    #
+    # With a page size set, a directory that comes back at exactly that
+    # size fails and names itself, rather than being treated as
+    # complete. This is detection, not pagination: the connector still
+    # cannot follow a cursor, so it turns a silent wrong answer into a
+    # loud one rather than returning the missing keys.
+    listPageSize: ""
 
   awsSecretsManager:
     enabled: false

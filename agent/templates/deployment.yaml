@@ -111,6 +111,10 @@ spec:
             - name: SB_VAULT_KUBERNETES_ROLE
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.providers.vault.listPageSize }}
+            - name: SB_VAULT_LIST_PAGE_SIZE
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.providers.vault.tokenSecret }}
             {{- if .name }}
             - name: SB_VAULT_TOKEN

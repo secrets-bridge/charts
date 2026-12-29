@@ -148,6 +148,13 @@ providers:
     kubernetesRole: secrets-bridge-agent
 ```
 
+For a Vault-compatible server that paginates a KV v2 LIST, set
+`listPageSize` to the server's page size. Real Vault returns every key in
+one call and must be left unset, or a directory holding exactly that many
+keys becomes an error. With it set, a directory that comes back exactly
+full fails and names itself instead of being reported as complete. This
+is detection, not pagination: the connector still cannot follow a cursor.
+
 `kvMount` and `kvPrefix` have to match the provider connection's `mount`
 and `kvPrefix`. The agent pins them: a job that names a different mount or
 prefix is refused (discovery and cross-team jobs always name the
@@ -351,6 +358,7 @@ Set `allowCIDRs` for a production install. NetworkPolicy can't match on `cp.endp
 | `podSecurityContext.fsGroup` | ✓ (default `65532`) | Lets the non-root agent read the root-owned Secret files |
 | `providers.vault.tokenSecret.name` / `.key` | | Vault token auth from an existing Secret |
 | `providers.vault.enabled` | | Wire Vault env |
+| `providers.vault.listPageSize` | | Only for a Vault-compatible server that paginates a LIST. Leave empty for real Vault |
 | `providers.awsSecretsManager.enabled` | | Wire AWS env (IRSA-preferred) |
 | `providers.awsParameterStore.enabled` | | Wire AWS Parameter Store env (IRSA-preferred) |
 | `providers.awsParameterStore.region` | ✓ when enabled | AWS region |
